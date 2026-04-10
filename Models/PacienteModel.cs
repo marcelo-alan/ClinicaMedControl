@@ -1,25 +1,25 @@
 ﻿namespace clinicaMedControl.Models
 {
-    public class Paciente
+    public class PacienteModel
     {
-        public int? Id { get; set; } 
         public string? Nome { get; set; }
         public string? Cpf { get; set; } 
         public DateOnly DataNascimento { get; set; } 
         public string? Genero { get; set; }
         public string? Telefone { get; set; }
         public string? Prioridade { get; set; } 
+        public string? Endereco { get; set; }
+        public string Alergias { get; set; }
         public DateTime DataCadastro { get; set; } = DateTime.Now;
-        public Paciente(string? nome, string? cpf, DateOnly DataNascimento, string? genero, string? prioridade)
+        public PacienteModel(string? nome, string? cpf, DateOnly DataNascimento, string? genero, string? prioridade, string? Endereco)
         {
             this.Nome = nome;
             this.Cpf = cpf;
             this.DataNascimento = DataNascimento;
             this.Genero = genero;
             this.Prioridade = prioridade;
-
+            this.Endereco = Endereco;
         }
-
         public int? Idade
         {
             get
