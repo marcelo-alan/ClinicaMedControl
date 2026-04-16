@@ -28,7 +28,6 @@ O sistema está em desenvolvimento constante. Abaixo estão as funcionalidades p
 - [ ] **Agendamento:** Controle inteligente de marcações e horários.
 - [ ] **Prontuários Digitais:** Registro seguro do histórico clínico.
 - [ ] **Gestão de Especialidades:** Vínculo entre médicos e suas áreas de atuação.
-- [ ] **Autenticação & Autorização:** Segurança com JWT e níveis de acesso.
 
 ---
 
