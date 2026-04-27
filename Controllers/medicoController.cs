@@ -1,7 +1,7 @@
-﻿using clinicaMedControl.Data; // Importante para o ClinicaContext
+﻿using clinicaMedControl.Data;
 using clinicaMedControl.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore; // Necessário para consultas avançadas
+using Microsoft.EntityFrameworkCore;
 
 namespace clinicaMedControl.Controllers
 {
@@ -9,71 +9,70 @@ namespace clinicaMedControl.Controllers
     [ApiController]
     public class medicoController : ControllerBase
     {
-        // 1. Variável privada para o controle das tabelas
         private readonly ClinicaContext _context;
 
-        // 2. Construtor para injetar o contexto
         public medicoController(ClinicaContext context)
         {
             _context = context;
         }
 
         [HttpPost("cadastroMedico")]
-        public string cadastroMedico([FromBody] medicoModel medico)
+        public async Task<IActionResult> cadastroMedico([FromBody] medicoModel medico)
         {
-            // Adiciona o objeto na "planilha" de Médicos
-            _context.Medicos.Add(medico);
-
-            // Grava fisicamente no MySQL
-            _context.SaveChanges();
-
-            return $"Dr. {medico.Nome} cadastrado com sucesso!";
+            try
+            {
+                _context.Medicos.Add(medico);
+                await _context.SaveChangesAsync();
+                return Ok(medico);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         [HttpGet("ListarMedicos")]
-        public List<medicoModel> listarMedicos()
+        public async Task<ActionResult<IEnumerable<medicoModel>>> listarMedicos()
         {
-
-            return _context.Medicos.ToList();
+            return await _context.Medicos.ToListAsync();
         }
 
         [HttpPut("editarMedicos/{id}")]
-        public string editarMedico([FromBody] medicoModel medicoEditado, string id)
+        public async Task<IActionResult> editarMedico([FromBody] medicoModel medicoEditado, string id)
         {
-            var medico = _context.Medicos.FirstOrDefault(m => m.Crm == id);
-
-            if (medico != null)
+            if (id != medicoEditado.Crm)
             {
-                medico.Nome = medicoEditado.Nome;
-                medico.Crm = medicoEditado.Crm;
-                medico.DataNascimento = medicoEditado.DataNascimento;
-                medico.Genero = medicoEditado.Genero;
-                medico.Telefone = medicoEditado.Telefone;
-                medico.Email = medicoEditado.Email;
-
-                _context.Medicos.Update(medico);
-                _context.SaveChanges();
-
-                return $"Médico {medico.Nome}, CRM anterior {id} editado com sucesso!";
+                return BadRequest("O CRM da URL não coincide com o CRM do objeto.");
             }
 
-            return "Médico não encontrado!";
+            try
+            {
+                _context.Medicos.Update(medicoEditado);
+                await _context.SaveChangesAsync();
+                return Ok(medicoEditado);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         [HttpDelete("excluirMedico/{id}")]
-        public string excluirMedico(string id)
+        public async Task<IActionResult> excluirMedico(string id)
         {
-            var medico = _context.Medicos.FirstOrDefault(m => m.Crm == id);
-
-            if (medico != null)
+            try
             {
+                var medico = await _context.Medicos.FirstOrDefaultAsync(m => m.Crm == id);
+                if (medico == null) return NotFound("Médico não encontrado!");
+
                 _context.Medicos.Remove(medico);
-                _context.SaveChanges();
-
-                return $"Médico com o CRM: {id} deletado com sucesso!";
+                await _context.SaveChangesAsync();
+                return Ok(new { message = $"Médico com o CRM: {id} deletado com sucesso!" });
             }
-
-            return "Médico não encontrado!";
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
     }
 }

@@ -1,7 +1,7 @@
-﻿using clinicaMedControl.Data; 
+﻿using clinicaMedControl.Data;
 using clinicaMedControl.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore; 
+using Microsoft.EntityFrameworkCore;
 
 namespace clinicaMedControl.Controllers
 {
@@ -17,32 +17,45 @@ namespace clinicaMedControl.Controllers
         }
 
         [HttpPost("cadastroProntuario")]
-        public string cadastroProntuario([FromBody] ProntuarioModel prontuario)
+        public async Task<IActionResult> cadastroProntuario([FromBody] ProntuarioModel prontuario)
         {
-            var pacienteEncontrado = _context.Pacientes.FirstOrDefault(p => p.Cpf == prontuario.CpfPaciente);
-
-            if (pacienteEncontrado != null)
+            try
             {
-                _context.prontuario.Add(prontuario);
+                var pacienteEncontrado = await _context.Pacientes.FirstOrDefaultAsync(p => p.Cpf == prontuario.CpfPaciente);
 
+                if (pacienteEncontrado == null)
+                {
+                    return NotFound("Erro: Não é possível criar prontuário para um paciente não cadastrado!");
+                }
+
+                _context.prontuario.Add(prontuario);
                 pacienteEncontrado.Alergias = prontuario.AlergiasDetectadas ?? "Nenhuma";
 
-                _context.SaveChanges();
+                await _context.SaveChangesAsync();
 
-                return "Prontuário salvo com sucesso!";
+                return Ok(new { message = "Prontuário salvo com sucesso!" });
             }
-            else
+            catch (Exception ex)
             {
-                return "Erro: Não é possível criar prontuário para um paciente não cadastrado!";
+                return BadRequest(ex.Message);
             }
         }
 
         [HttpGet("historico/{cpf}")]
-        public List<ProntuarioModel> listarHistoricoPaciente(string cpf)
+        public async Task<ActionResult<IEnumerable<ProntuarioModel>>> listarHistoricoPaciente(string cpf)
         {
-            var minhaPilhaDeResultados = _context.prontuario.Where(p => p.CpfPaciente == cpf).ToList();
+            try
+            {
+                var historico = await _context.prontuario
+                    .Where(p => p.CpfPaciente == cpf)
+                    .ToListAsync();
 
-            return minhaPilhaDeResultados;
+                return Ok(historico);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
     }
 }

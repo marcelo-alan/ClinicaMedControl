@@ -17,13 +17,20 @@ namespace clinicaMedControl.Controllers
         }
 
         [HttpPost("cadastropaciente")]
-        public string cadastroPaciente([FromBody] PacienteModel paciente)
+        public async Task<IActionResult> cadastroPaciente([FromBody] PacienteModel paciente)
         {
-            _context.Pacientes.Add(paciente);
+            try
+            {
+                _context.Pacientes.Add(paciente);
 
-            _context.SaveChanges();
+                _context.SaveChanges();
 
-            return $"Paciente {paciente.Nome} cadastrado com sucesso!";
+                return Created();
+            }
+            catch (Exception ex)
+            {
+                return BadRequest("Erro Inesperado: " + ex.Message);
+            }
         }
 
         [HttpGet("ListarPaciente")]
@@ -32,42 +39,42 @@ namespace clinicaMedControl.Controllers
             return _context.Pacientes.ToList();
         }
 
-        [HttpPut("editarPaciente/{id}")]
-        public string editarPaciente([FromBody] PacienteModel PacienteEditado, string id)
+        [HttpPut("editarPaciente/{cpf}")]
+        public async Task<IActionResult> editarPaciente([FromBody] PacienteModel pacienteEditado, string cpf)
         {
-            var paciente = _context.Pacientes.FirstOrDefault(p => p.Cpf == id);
-
-            if (paciente != null)
+            if (cpf != pacienteEditado.Cpf)
             {
-                paciente.Nome = PacienteEditado.Nome;
-                paciente.Cpf = PacienteEditado.Cpf;
-                paciente.DataNascimento = PacienteEditado.DataNascimento;
-                paciente.Genero = PacienteEditado.Genero;
-                paciente.Telefone = PacienteEditado.Telefone;
-                paciente.Email = PacienteEditado.Email;
-                paciente.Prioridade = PacienteEditado.Prioridade;
-
-                _context.Pacientes.Update(paciente);
-                _context.SaveChanges();
-
-                return $"Paciente {paciente.Nome}, Cpf anterior {id} editado com sucesso!";
+                return BadRequest("O CPF da URL não coincide com o CPF do objeto.");
             }
-            return "Paciente não encontrado!";
+
+            try
+            {
+                _context.Pacientes.Update(pacienteEditado);
+                await _context.SaveChangesAsync();
+                return Ok(pacienteEditado);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         [HttpDelete("excluirPaciente/{id}")]
-        public string excluirPaciente(string id)
-        { 
-            var paciente = _context.Pacientes.FirstOrDefault(p => p.Cpf == id);
-
-            if (paciente != null)
+        public async Task<IActionResult> excluirPaciente(string id)
+        {
+            try
             {
-                _context.Pacientes.Remove(paciente);
-                _context.SaveChanges();
+                var paciente = await _context.Pacientes.FirstOrDefaultAsync(p => p.Cpf == id);
+                if (paciente == null) return NotFound();
 
-                return $"Paciente com o Cpf: {id} deletado com sucesso!";
+                _context.Pacientes.Remove(paciente);
+                await _context.SaveChangesAsync();
+                return Ok(new { message = "Removido com sucesso" });
             }
-            return "Paciente não encontrado";
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
     }
 }
