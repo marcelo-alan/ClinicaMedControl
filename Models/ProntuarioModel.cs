@@ -2,6 +2,7 @@
 {
     public class ProntuarioModel
     {
+        public int Id { get; set; }
         public string? CpfPaciente { get; set; }
         public string? CrmMedico { get; set; }
         public string? Sintomas { get; set; }

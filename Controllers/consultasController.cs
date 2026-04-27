@@ -1,6 +1,7 @@
-﻿using clinicaMedControl.Models;
-using Microsoft.AspNetCore.Http;
+﻿using clinicaMedControl.Data; 
+using clinicaMedControl.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore; 
 
 namespace clinicaMedControl.Controllers
 {
@@ -8,21 +9,37 @@ namespace clinicaMedControl.Controllers
     [ApiController]
     public class consultasController : ControllerBase
     {
-        public static List<ConsultaModel> listaConsulta = new List<ConsultaModel>();
+        private readonly ClinicaContext _context;
+
+        public consultasController(ClinicaContext context)
+        {
+            _context = context;
+        }
+
         [HttpPost("cadastroConsulta")]
         public string cadastroConsulta([FromBody] ConsultaModel consulta)
         {
-            if (!medicoController.listaMedico.Any(m => m.Crm == consulta.CrmMedico))
+            if (!_context.Medicos.Any(m => m.Crm == consulta.CrmMedico))
             {
-                return "Erro: Médico não encontrado!";
+                return "Erro: Médico não encontrado no banco de dados!";
             }
-            if (!pacienteController.listaPaciente.Any(p => p.Cpf == consulta.CpfPaciente))
+
+            if (!_context.Pacientes.Any(p => p.Cpf == consulta.CpfPaciente))
             {
-                return "Erro: Paciente não encontrado!";
+                return "Erro: Paciente não encontrado no banco de dados!";
             }
-            listaConsulta.Add(consulta);
+
+            _context.Consulta.Add(consulta);
+
+            _context.SaveChanges();
 
             return $"Consulta agendada com sucesso para o paciente do CPF {consulta.CpfPaciente}!";
+        }
+
+        [HttpGet("listarConsultas")]
+        public List<ConsultaModel> listarConsultas()
+        {
+            return _context.Consulta.ToList();
         }
     }
 }

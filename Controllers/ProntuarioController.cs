@@ -1,6 +1,7 @@
-﻿using clinicaMedControl.Models;
-using Microsoft.AspNetCore.Http;
+﻿using clinicaMedControl.Data; 
+using clinicaMedControl.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore; 
 
 namespace clinicaMedControl.Controllers
 {
@@ -8,16 +9,25 @@ namespace clinicaMedControl.Controllers
     [ApiController]
     public class ProntuarioController : ControllerBase
     {
-        public static List<ProntuarioModel> listaprontuario = new List<ProntuarioModel>();
+        private readonly ClinicaContext _context;
+
+        public ProntuarioController(ClinicaContext context)
+        {
+            _context = context;
+        }
+
         [HttpPost("cadastroProntuario")]
         public string cadastroProntuario([FromBody] ProntuarioModel prontuario)
         {
-            var pacienteEncontrado = pacienteController.listaPaciente.FirstOrDefault(p => p.Cpf == prontuario.CpfPaciente);
+            var pacienteEncontrado = _context.Pacientes.FirstOrDefault(p => p.Cpf == prontuario.CpfPaciente);
 
             if (pacienteEncontrado != null)
             {
-                listaprontuario.Add(prontuario); 
+                _context.prontuario.Add(prontuario);
+
                 pacienteEncontrado.Alergias = prontuario.AlergiasDetectadas ?? "Nenhuma";
+
+                _context.SaveChanges();
 
                 return "Prontuário salvo com sucesso!";
             }
@@ -26,13 +36,13 @@ namespace clinicaMedControl.Controllers
                 return "Erro: Não é possível criar prontuário para um paciente não cadastrado!";
             }
         }
+
         [HttpGet("historico/{cpf}")]
         public List<ProntuarioModel> listarHistoricoPaciente(string cpf)
         {
-            var minhaPilhaDeResultados = listaprontuario.Where(p => p.CpfPaciente == cpf).ToList();
+            var minhaPilhaDeResultados = _context.prontuario.Where(p => p.CpfPaciente == cpf).ToList();
 
             return minhaPilhaDeResultados;
         }
-
     }
 }

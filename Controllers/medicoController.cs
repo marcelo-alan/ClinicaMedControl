@@ -1,6 +1,7 @@
-﻿                            using clinicaMedControl.Models;
-using Microsoft.AspNetCore.Http;
+﻿using clinicaMedControl.Data; // Importante para o ClinicaContext
+using clinicaMedControl.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore; // Necessário para consultas avançadas
 
 namespace clinicaMedControl.Controllers
 {
@@ -8,49 +9,71 @@ namespace clinicaMedControl.Controllers
     [ApiController]
     public class medicoController : ControllerBase
     {
-        public static List<medicoModel> listaMedico = new List<medicoModel>();
+        // 1. Variável privada para o controle das tabelas
+        private readonly ClinicaContext _context;
+
+        // 2. Construtor para injetar o contexto
+        public medicoController(ClinicaContext context)
+        {
+            _context = context;
+        }
+
         [HttpPost("cadastroMedico")]
         public string cadastroMedico([FromBody] medicoModel medico)
         {
-            listaMedico.Add(medico);
-            return $"Dr. {medico.Nome} cadastro com sucesso!";
+            // Adiciona o objeto na "planilha" de Médicos
+            _context.Medicos.Add(medico);
 
+            // Grava fisicamente no MySQL
+            _context.SaveChanges();
+
+            return $"Dr. {medico.Nome} cadastrado com sucesso!";
         }
+
         [HttpGet("ListarMedicos")]
         public List<medicoModel> listarMedicos()
         {
-            return listaMedico;
+
+            return _context.Medicos.ToList();
         }
+
         [HttpPut("editarMedicos/{id}")]
         public string editarMedico([FromBody] medicoModel medicoEditado, string id)
         {
-            foreach (var medico in listaMedico)
+            var medico = _context.Medicos.FirstOrDefault(m => m.Crm == id);
+
+            if (medico != null)
             {
-                if (medico.Crm == id)
-                {
-                    medico.Nome = medicoEditado.Nome;
-                    medico.Crm = medicoEditado.Crm;
-                    medico.DataNascimento = medicoEditado.DataNascimento;
-                    medico.Genero = medicoEditado.Genero;
-                    medico.Telefone = medicoEditado.Telefone;
-                    medico.Endereco = medicoEditado.Endereco;
-                    return $"Medico {medico.Nome}, Cpf anterior {id} editado com sucesso!";
-                }
+                medico.Nome = medicoEditado.Nome;
+                medico.Crm = medicoEditado.Crm;
+                medico.DataNascimento = medicoEditado.DataNascimento;
+                medico.Genero = medicoEditado.Genero;
+                medico.Telefone = medicoEditado.Telefone;
+                medico.Email = medicoEditado.Email;
+
+                _context.Medicos.Update(medico);
+                _context.SaveChanges();
+
+                return $"Médico {medico.Nome}, CRM anterior {id} editado com sucesso!";
             }
-            return "Medico não encontrado!";
+
+            return "Médico não encontrado!";
         }
+
         [HttpDelete("excluirMedico/{id}")]
-        public string excluirPaciente(string id)
+        public string excluirMedico(string id)
         {
-            foreach (var medico in listaMedico)
+            var medico = _context.Medicos.FirstOrDefault(m => m.Crm == id);
+
+            if (medico != null)
             {
-                if (medico.Crm == id)
-                {
-                    listaMedico.Remove(medico);
-                    return $"Medico com o Crm: {id} deltado com sucesso!";
-                }
+                _context.Medicos.Remove(medico);
+                _context.SaveChanges();
+
+                return $"Médico com o CRM: {id} deletado com sucesso!";
             }
-            return "Medico não encontrado!";
+
+            return "Médico não encontrado!";
         }
     }
 }
